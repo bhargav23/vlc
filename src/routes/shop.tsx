@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import { useCatalog } from "@/lib/catalog";
+import { activePromotionsQueryOptions, catalogQueryOptions, useCatalog } from "@/lib/catalog";
 import type { Product } from "@/lib/products";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,13 @@ export const Route = createFileRoute("/shop")({
       },
     ],
   }),
+  // Prefetch on the server so the product list is in the HTML (not "Loading menu…").
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([
+      queryClient.prefetchQuery(catalogQueryOptions),
+      queryClient.prefetchQuery(activePromotionsQueryOptions),
+    ]);
+  },
   component: Shop,
 });
 

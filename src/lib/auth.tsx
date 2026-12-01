@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRoleLoading(false);
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       const requestId = ++roleRequestId.current;
 
@@ -70,6 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRoleLoading(false);
       }
 
+      // INITIAL_SESSION fires on every page load and TOKEN_REFRESHED every hour;
+      // neither changes who the user is. Invalidating on them made the browser
+      // refetch everything the server had just rendered.
+      if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
       router.invalidate();
       qc.invalidateQueries();
     });
