@@ -2,10 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Clock, Sparkles, Truck, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImgDefault from "@/assets/hero.jpg";
-import { useCatalog } from "@/lib/catalog";
+import { activePromotionsQueryOptions, catalogQueryOptions, useCatalog } from "@/lib/catalog";
 import { CategorySection } from "@/components/site/CategorySection";
 import { FestivalSpecials } from "@/components/site/FestivalSpecials";
-import { SITE_SETTING_KEYS, useSiteSetting, DEFAULT_HERO_FIT, DEFAULT_HERO_POSITION, type HeroFit } from "@/lib/site-settings";
+import {
+  SITE_SETTING_KEYS,
+  siteSettingQueryOptions,
+  useSiteSetting,
+  DEFAULT_HERO_FIT,
+  DEFAULT_HERO_POSITION,
+  type HeroFit,
+} from "@/lib/site-settings";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,6 +31,18 @@ export const Route = createFileRoute("/")({
       { rel: "preload", as: "image", href: heroImgDefault, fetchpriority: "high" } as unknown as { rel: string; href: string },
     ],
   }),
+  // Prefetch on the server so the HTML already contains the categories,
+  // products and hero image. prefetchQuery never throws: if Supabase is slow
+  // or down, the page still renders and the browser fetches as before.
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([
+      queryClient.prefetchQuery(catalogQueryOptions),
+      queryClient.prefetchQuery(activePromotionsQueryOptions),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroImage)),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroFit)),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroPosition)),
+    ]);
+  },
   component: Home,
 });
 

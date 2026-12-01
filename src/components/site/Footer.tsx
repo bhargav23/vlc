@@ -2,8 +2,10 @@ import { Clock, Truck, Phone, Mail, MapPin } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BRAND_PHONE_DISPLAY, BRAND_PHONE_TEL, BRAND_EMAIL } from "@/lib/whatsapp";
 import logoUrl from "@/assets/velocity-kitchen-logo.jpeg";
+import { useCategoryLinks } from "@/lib/catalog";
 
 export function Footer() {
+  const { data: categoryLinks = [] } = useCategoryLinks();
   return (
     <footer className="mt-24 border-t border-border bg-secondary/40">
       <div className="mx-auto max-w-7xl px-4 py-12 grid gap-10 md:grid-cols-4">
@@ -26,11 +28,14 @@ export function Footer() {
         </div>
         <div>
           <h4 className="font-semibold mb-3">Shop</h4>
+          {/* Built from the live categories so the links always match the menu. */}
           <ul className="space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/shop" hash="kits">Kits</Link></li>
-            <li><Link to="/shop" hash="fresh-cuts">Fresh Cuts</Link></li>
-            <li><Link to="/shop" hash="ready">Ready to Eat & Drink</Link></li>
-            <li><Link to="/shop" hash="pantry">Pantry</Link></li>
+            <li><Link to="/shop">Full menu</Link></li>
+            {categoryLinks.map((c) => (
+              <li key={c.slug}>
+                <Link to="/shop" hash={c.slug}>{c.title}</Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div>
