@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://velocitykitchen.lovable.app";
+const BASE_URL = "https://velocitykitchen.in";
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/shop", priority: "0.9", changefreq: "daily" },
           { path: "/subscriptions", priority: "0.8", changefreq: "weekly" },
           { path: "/about", priority: "0.6", changefreq: "monthly" },
+          { path: "/contact", priority: "0.6", changefreq: "monthly" },
           { path: "/blog/healthy-grocery-delivery-guide", priority: "0.7", changefreq: "monthly" },
         ];
         const urls = entries
