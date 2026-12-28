@@ -5,6 +5,7 @@ export const SITE_SETTING_KEYS = {
   heroImage: "hero_image_url",
   heroFit: "hero_image_fit",
   heroPosition: "hero_image_position",
+  heroBanners: "hero_banners",
 } as const;
 
 export type HeroFit = "cover" | "contain";

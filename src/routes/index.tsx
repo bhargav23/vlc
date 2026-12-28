@@ -5,14 +5,26 @@ import heroImgDefault from "@/assets/hero.jpg";
 import { activePromotionsQueryOptions, catalogQueryOptions, useCatalog } from "@/lib/catalog";
 import { CategorySection } from "@/components/site/CategorySection";
 import { FestivalSpecials } from "@/components/site/FestivalSpecials";
+import { HeroSlider } from "@/components/site/HeroSlider";
+import { resolveBanners, type HeroBanner } from "@/lib/banners";
 import {
   SITE_SETTING_KEYS,
   siteSettingQueryOptions,
   useSiteSetting,
   DEFAULT_HERO_FIT,
   DEFAULT_HERO_POSITION,
-  type HeroFit,
 } from "@/lib/site-settings";
+
+// Shown when no banner has been uploaded, or all of them are hidden.
+const DEFAULT_BANNER: HeroBanner = {
+  id: "default",
+  image_url: heroImgDefault,
+  alt: "Freshly cut vegetables, leafy greens and a green health juice on a marble surface",
+  link: null,
+  fit: DEFAULT_HERO_FIT,
+  position: DEFAULT_HERO_POSITION,
+  visible: true,
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,6 +50,7 @@ export const Route = createFileRoute("/")({
     await Promise.all([
       queryClient.prefetchQuery(catalogQueryOptions),
       queryClient.prefetchQuery(activePromotionsQueryOptions),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroBanners)),
       queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroImage)),
       queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroFit)),
       queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroPosition)),
@@ -48,12 +61,17 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { data: categories = [] } = useCatalog();
-  const { data: heroOverride } = useSiteSetting(SITE_SETTING_KEYS.heroImage);
-  const { data: heroFitRaw } = useSiteSetting(SITE_SETTING_KEYS.heroFit);
-  const { data: heroPositionRaw } = useSiteSetting(SITE_SETTING_KEYS.heroPosition);
-  const heroImg = heroOverride || heroImgDefault;
-  const heroFit: HeroFit = heroFitRaw === "contain" ? "contain" : DEFAULT_HERO_FIT;
-  const heroPosition = heroPositionRaw || DEFAULT_HERO_POSITION;
+  const { data: bannersRaw } = useSiteSetting(SITE_SETTING_KEYS.heroBanners);
+  const { data: heroImage } = useSiteSetting(SITE_SETTING_KEYS.heroImage);
+  const { data: heroFit } = useSiteSetting(SITE_SETTING_KEYS.heroFit);
+  const { data: heroPosition } = useSiteSetting(SITE_SETTING_KEYS.heroPosition);
+  const visibleBanners = resolveBanners({
+    banners: bannersRaw,
+    heroImage,
+    heroFit,
+    heroPosition,
+  }).filter((b) => b.visible);
+  const banners = visibleBanners.length > 0 ? visibleBanners : [DEFAULT_BANNER];
   const featured = categories.find((c) => c.slug === "fresh-cuts") ?? categories[0];
   return (
     <div>
@@ -92,20 +110,8 @@ function Home() {
             </div>
           </div>
 
-          <div className="relative">
-            <div className="aspect-[5/4] rounded-3xl overflow-hidden shadow-[var(--shadow-pop)] ring-1 ring-border bg-secondary/40">
-              <img
-                src={heroImg}
-                alt="Freshly cut vegetables, leafy greens and a green health juice on a marble surface"
-                width={1600}
-                height={1200}
-                fetchPriority="high"
-                decoding="async"
-                className="h-full w-full"
-                style={{ objectFit: heroFit, objectPosition: heroPosition }}
-              />
-            </div>
-            <div className="absolute bottom-3 left-3 sm:-bottom-5 sm:-left-6 rounded-2xl bg-card border border-border shadow-[var(--shadow-soft)] p-3 sm:p-4 flex items-center gap-3">
+          <HeroSlider banners={banners}>
+            <div className="rounded-2xl bg-card border border-border shadow-[var(--shadow-soft)] p-3 flex items-center gap-3">
               <span className="h-10 w-10 rounded-full bg-primary/15 grid place-items-center text-primary">
                 <Truck className="h-5 w-5" />
               </span>
@@ -114,7 +120,7 @@ function Home() {
                 <p className="text-sm font-semibold">on orders above Rs 200/-</p>
               </div>
             </div>
-          </div>
+          </HeroSlider>
         </div>
       </section>
 
