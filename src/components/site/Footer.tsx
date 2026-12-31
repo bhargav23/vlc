@@ -4,6 +4,11 @@ import { BRAND_PHONE_DISPLAY, BRAND_PHONE_TEL, BRAND_EMAIL } from "@/lib/whatsap
 import logoUrl from "@/assets/velocity-kitchen-logo.jpeg";
 import { useCategoryLinks } from "@/lib/catalog";
 
+// In India's time zone on both server (UTC) and browser: otherwise the two
+// disagree in the first hours of 1 January and React reports a mismatch.
+const currentYear = () =>
+  new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date());
+
 export function Footer() {
   const { data: categoryLinks = [] } = useCategoryLinks();
   return (
@@ -81,7 +86,7 @@ export function Footer() {
       </div>
       <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-4 text-xs text-muted-foreground text-center">
-          © {new Date().getFullYear()} Velocity Kitchen. All rights reserved.
+          © {currentYear()} Velocity Kitchen. All rights reserved.
         </div>
       </div>
     </footer>

@@ -1,34 +1,24 @@
-import { Plus, Check, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import type { Product } from "@/lib/products";
-import { useCart } from "@/lib/cart";
-import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
+import { isLocked, type Product } from "@/lib/products";
+import { AddToCart } from "./AddToCart";
 
 export function ProductCard({ product }: { product: Product }) {
-  const { add, items } = useCart();
-  const inCart = items.find((i) => i.product.id === product.id);
   const onSale = !!product.promo;
-  const locked = product.is_exclusive && !product.promo;
-
-  const onAdd = () => {
-    if (locked) return;
-    add(product);
-    toast.success(`${product.name} added to cart`);
-  };
+  const locked = isLocked(product);
 
   return (
-    <div className={`group relative rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] transition-all ${locked ? "opacity-70" : "hover:shadow-[var(--shadow-pop)] hover:-translate-y-0.5"}`}>
+    <div className={`group relative rounded-2xl border border-border bg-card p-3 sm:p-4 shadow-[var(--shadow-soft)] transition-all ${locked ? "opacity-70" : "hover:shadow-[var(--shadow-pop)] hover:-translate-y-0.5"}`}>
       {onSale ? (
-        <span className="absolute top-3 right-3 z-10 text-[10px] font-bold uppercase tracking-wide bg-tomato text-white px-2 py-1 rounded-full">
+        <span className="pointer-events-none absolute top-3 right-3 z-10 text-[10px] font-bold uppercase tracking-wide bg-tomato text-white px-2 py-1 rounded-full">
           {product.promo!.discount_label}
         </span>
       ) : product.tag ? (
-        <span className="absolute top-3 right-3 text-[10px] font-semibold uppercase tracking-wide bg-accent text-accent-foreground px-2 py-1 rounded-full">
+        <span className="pointer-events-none absolute top-3 right-3 z-10 text-[10px] font-semibold uppercase tracking-wide bg-accent text-accent-foreground px-2 py-1 rounded-full">
           {product.tag}
         </span>
       ) : null}
       {product.is_exclusive && (
-        <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wide bg-primary/15 text-primary px-2 py-1 rounded-full">
+        <span className="pointer-events-none absolute top-3 left-3 z-10 text-[10px] font-bold uppercase tracking-wide bg-card text-primary px-2 py-1 rounded-full">
           Exclusive
         </span>
       )}
@@ -41,7 +31,17 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold text-sm leading-tight truncate">{product.name}</h3>
+          {/* The padding leaves room for Telugu letters that hang below the line. */}
+          <h3 className="font-semibold text-sm leading-normal pb-1 -mb-1 truncate">
+            {/* The ::after stretches this one link over the whole card. */}
+            <Link
+              to="/product/$id"
+              params={{ id: product.id }}
+              className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {product.name}
+            </Link>
+          </h3>
           <p className="text-xs text-muted-foreground mt-0.5">{product.unit}</p>
         </div>
         <div className="text-right whitespace-nowrap">
@@ -55,23 +55,10 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </div>
-      {locked ? (
-        <Button size="sm" disabled className="mt-3 w-full rounded-full gap-1">
-          <Lock className="h-4 w-4" /> Available for {product.promo ? product.promo.promotion_name : "festival"}
-        </Button>
-      ) : (
-        <Button size="sm" onClick={onAdd} aria-label={inCart ? `${product.name}, ${inCart.qty} in cart` : `Add ${product.name} to cart`} className="mt-3 w-full rounded-full gap-1">
-          {inCart ? (
-            <>
-              <Check className="h-4 w-4" /> In cart ({inCart.qty})
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" /> Add
-            </>
-          )}
-        </Button>
-      )}
+      {/* Above the stretched link, so these buttons don't open the item page. */}
+      <div className="relative z-10 mt-3">
+        <AddToCart product={product} />
+      </div>
     </div>
   );
 }

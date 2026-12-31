@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { writeAudit } from "./audit.server";
 import { enforceRateLimit } from "./rate-limit.server";
+import { sendNewOrderAlerts } from "./order-alerts.server";
 
 import { getRequestHeader } from "@tanstack/react-start/server";
 
@@ -107,11 +108,13 @@ export const placeOrder = createServerFn({ method: "POST" })
 
     // Resolve user_id from the bearer token if present (orders are optionally linked to a user).
     let userId: string | null = null;
+    let userEmail: string | null = null;
     const authHeader = getRequestHeader("authorization");
     if (authHeader?.startsWith("Bearer ")) {
       const token = authHeader.slice("Bearer ".length);
       const { data: userData } = await supabaseAdmin.auth.getUser(token);
       userId = userData.user?.id ?? null;
+      userEmail = userData.user?.email ?? null;
     }
 
     // Fetch authoritative prices from the database.
@@ -213,19 +216,43 @@ export const placeOrder = createServerFn({ method: "POST" })
       throw new Error("Could not place your order. Please try again.");
     }
 
-    await writeAudit("order.placed", {
-      user_id: userId,
-      metadata: {
-        order_id: orderRow.id,
-        item_count: itemRows.length,
-        subtotal,
-        delivery_fee,
-        total,
-        slot: data.slot,
-        city: data.city,
-        pincode: data.pincode,
-      },
-    });
+    // Neither of these throws, so they can't turn a saved order into an error.
+    await Promise.all([
+      writeAudit("order.placed", {
+        user_id: userId,
+        metadata: {
+          order_id: orderRow.id,
+          item_count: itemRows.length,
+          subtotal,
+          delivery_fee,
+          total,
+          slot: data.slot,
+          city: data.city,
+          pincode: data.pincode,
+        },
+      }),
+      sendNewOrderAlerts(
+        {
+          id: orderRow.id,
+          customer_name: data.fullName,
+          phone: data.phone,
+          address: data.address,
+          city: data.city,
+          pincode: data.pincode,
+          landmark: data.landmark || null,
+          slot: data.slot,
+          delivery_date: data.deliveryDate,
+          delivery_fee,
+          total,
+          items: itemRows.map((r) => ({
+            name: r.name_snapshot,
+            qty: r.qty,
+            price: r.price_snapshot,
+          })),
+        },
+        userEmail,
+      ),
+    ]);
 
     return { id: orderRow.id, subtotal, delivery_fee, total };
   });

@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, ClipboardList, Search, X } from "lucide-react";
 import { logger } from "@/lib/logger";
+import { notifyOrderStatus } from "@/lib/order-alerts.functions";
+import { orderRef } from "@/lib/order-ref";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -118,14 +121,33 @@ function AdminOrders() {
 
   const invalidateOrders = () => qc.invalidateQueries({ queryKey: ["admin", "orders"] });
 
+  const notifyStatus = useServerFn(notifyOrderStatus);
+  const notifyCustomers = async (orderIds: string[], status: Status) => {
+    if (status === "pending" || orderIds.length === 0) return;
+    try {
+      const { sent, failed } = await notifyStatus({ data: { order_ids: orderIds, status } });
+      if (failed > 0) toast.error("Status saved, but some customer messages were not sent.");
+      else if (sent > 0) toast.success(orderIds.length === 1 ? "Customer notified" : "Customers notified");
+    } catch (e) {
+      logger.error("[admin.orders] notify:", e);
+      toast.error("Status saved, but the customer was not notified.");
+    }
+  };
+  // Picking the status an order already has must not message the customer again.
+  const withOtherStatus = (ids: string[], status: Status) =>
+    ids.filter((id) => orders.find((o) => o.id === id)?.status !== status);
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: Status }) => {
+      const changed = withOtherStatus([id], status);
       const { error } = await supabase.from("orders").update({ status }).eq("id", id);
       if (error) throw error;
+      return changed;
     },
-    onSuccess: () => {
+    onSuccess: (changed, { status }) => {
       toast.success("Status updated");
       invalidateOrders();
+      void notifyCustomers(changed, status);
     },
     onError: (e) => {
       logger.error("[admin.orders] update status:", e);
@@ -150,10 +172,13 @@ function AdminOrders() {
 
   const bulkUpdate = useMutation({
     mutationFn: async ({ ids, status }: { ids: string[]; status: Status }) => {
+      const changed = withOtherStatus(ids, status);
       const { error } = await supabase.from("orders").update({ status }).in("id", ids);
       if (error) throw error;
+      return changed;
     },
-    onSuccess: (_d, v) => {
+    onSuccess: (changed, v) => {
+      void notifyCustomers(changed, v.status);
       toast.success(`Updated ${v.ids.length} order${v.ids.length === 1 ? "" : "s"}`);
       setSelected(new Set());
       invalidateOrders();
@@ -385,6 +410,7 @@ function AdminOrders() {
           {open && (
             <div className="mt-4 space-y-4 text-sm">
               <div>
+                <p className="text-xs font-medium text-muted-foreground">{orderRef(open.id)}</p>
                 <p className="font-semibold text-base">{open.customer_name}</p>
                 <p className="text-muted-foreground">{open.phone}</p>
               </div>

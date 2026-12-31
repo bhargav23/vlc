@@ -151,18 +151,18 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 mt-16">
         <h2 className="text-2xl sm:text-3xl font-bold">Shop by category</h2>
         <p className="text-muted-foreground text-sm mt-1">Everything fresh, organised the way you cook.</p>
-        <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
           {categories.map((c, i) => {
             const colors = ["bg-primary/10 text-primary", "bg-accent/20 text-accent-foreground", "bg-tomato/15 text-tomato", "bg-secondary text-secondary-foreground"];
             const emojis = ["🥘", "🥕", "🥤", "🌶️"];
             return (
-              <Link key={c.id} to="/shop" hash={c.slug} className="group rounded-2xl border border-border bg-card p-5 hover:shadow-[var(--shadow-pop)] transition-all hover:-translate-y-0.5">
-                <div className={`h-14 w-14 rounded-2xl grid place-items-center text-3xl ${colors[i % 4]}`}>{emojis[i % 4]}</div>
-                <h3 className="mt-4 font-bold">{c.title}</h3>
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{c.description}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                  Browse <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-                </span>
+              <Link key={c.id} to="/shop" hash={c.slug} className="group flex items-center gap-2.5 rounded-xl border border-border bg-card p-2.5 sm:p-3 hover:shadow-[var(--shadow-soft)] hover:border-primary/40 transition-all">
+                <span aria-hidden className={`h-10 w-10 shrink-0 rounded-lg grid place-items-center text-xl ${colors[i % 4]}`}>{emojis[i % 4]}</span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold leading-tight">{c.title}</h3>
+                  {c.description && <p className="hidden md:line-clamp-2 text-xs leading-snug text-muted-foreground mt-0.5">{c.description}</p>}
+                </div>
+                <ArrowRight aria-hidden className="hidden sm:block h-4 w-4 shrink-0 text-primary group-hover:translate-x-0.5 transition-transform" />
               </Link>
             );
           })}

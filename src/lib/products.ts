@@ -24,6 +24,11 @@ export type Product = {
   promo?: ProductPromo | null;
 };
 
+/** Festival-only items can't be ordered while no promotion includes them. */
+export function isLocked(product: Product): boolean {
+  return product.is_exclusive && !product.promo;
+}
+
 export type ProductGroup = {
   id: string;
   name: string;
