@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 // zero render-blocking stylesheet requests and no FOUC. Vite returns the
 // compiled CSS as a string with `?inline`.
 import appCssInline from "../styles.css?inline";
+import { fontFaceCss, FONT_LATIN_URL } from "@/lib/fonts";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
@@ -56,11 +57,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:title", content: "Fresh-Cut Vegetable Delivery | Velocity Kitchen" },
       { property: "og:description", content: "Spend less time in the kitchen. Order fresh-cut vegetables, ready-to-cook kits, and cold-pressed juices delivered twice daily. Free delivery above Rs 200/-." },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:image", content: "https://velocitykitchen.in/og-image.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Velocity Kitchen — fresh-cut vegetables delivered in Bhimavaram" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://velocitykitchen.in/og-image.jpg" },
     ],
     links: [
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      {
+        rel: "preload",
+        href: FONT_LATIN_URL,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
     ],
     scripts: [
       {
@@ -69,7 +82,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "LocalBusiness",
           name: "Velocity Kitchen",
-          image: "https://velocitykitchen.in/assets/velocity-kitchen-logo-D7uSYwba.jpeg",
+          image: "https://velocitykitchen.in/og-image.jpg",
+          logo: "https://velocitykitchen.in/logo.jpeg",
           telephone: "+919493223259",
           email: "velocitykitchen3259@gmail.com",
           url: "https://velocitykitchen.in",
@@ -107,6 +121,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <style dangerouslySetInnerHTML={{ __html: fontFaceCss }} />
         <style dangerouslySetInnerHTML={{ __html: appCssInline }} />
       </head>
       <body>{children}<Scripts /></body>

@@ -2,10 +2,29 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Clock, Sparkles, Truck, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImgDefault from "@/assets/hero.jpg";
-import { useCatalog } from "@/lib/catalog";
+import { activePromotionsQueryOptions, catalogQueryOptions, useCatalog } from "@/lib/catalog";
 import { CategorySection } from "@/components/site/CategorySection";
 import { FestivalSpecials } from "@/components/site/FestivalSpecials";
-import { SITE_SETTING_KEYS, useSiteSetting, DEFAULT_HERO_FIT, DEFAULT_HERO_POSITION, type HeroFit } from "@/lib/site-settings";
+import { HeroSlider } from "@/components/site/HeroSlider";
+import { resolveBanners, type HeroBanner } from "@/lib/banners";
+import {
+  SITE_SETTING_KEYS,
+  siteSettingQueryOptions,
+  useSiteSetting,
+  DEFAULT_HERO_FIT,
+  DEFAULT_HERO_POSITION,
+} from "@/lib/site-settings";
+
+// Shown when no banner has been uploaded, or all of them are hidden.
+const DEFAULT_BANNER: HeroBanner = {
+  id: "default",
+  image_url: heroImgDefault,
+  alt: "Freshly cut vegetables, leafy greens and a green health juice on a marble surface",
+  link: null,
+  fit: DEFAULT_HERO_FIT,
+  position: DEFAULT_HERO_POSITION,
+  visible: true,
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,17 +43,35 @@ export const Route = createFileRoute("/")({
       { rel: "preload", as: "image", href: heroImgDefault, fetchpriority: "high" } as unknown as { rel: string; href: string },
     ],
   }),
+  // Prefetch on the server so the HTML already contains the categories,
+  // products and hero image. prefetchQuery never throws: if Supabase is slow
+  // or down, the page still renders and the browser fetches as before.
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([
+      queryClient.prefetchQuery(catalogQueryOptions),
+      queryClient.prefetchQuery(activePromotionsQueryOptions),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroBanners)),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroImage)),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroFit)),
+      queryClient.prefetchQuery(siteSettingQueryOptions(SITE_SETTING_KEYS.heroPosition)),
+    ]);
+  },
   component: Home,
 });
 
 function Home() {
   const { data: categories = [] } = useCatalog();
-  const { data: heroOverride } = useSiteSetting(SITE_SETTING_KEYS.heroImage);
-  const { data: heroFitRaw } = useSiteSetting(SITE_SETTING_KEYS.heroFit);
-  const { data: heroPositionRaw } = useSiteSetting(SITE_SETTING_KEYS.heroPosition);
-  const heroImg = heroOverride || heroImgDefault;
-  const heroFit: HeroFit = heroFitRaw === "contain" ? "contain" : DEFAULT_HERO_FIT;
-  const heroPosition = heroPositionRaw || DEFAULT_HERO_POSITION;
+  const { data: bannersRaw } = useSiteSetting(SITE_SETTING_KEYS.heroBanners);
+  const { data: heroImage } = useSiteSetting(SITE_SETTING_KEYS.heroImage);
+  const { data: heroFit } = useSiteSetting(SITE_SETTING_KEYS.heroFit);
+  const { data: heroPosition } = useSiteSetting(SITE_SETTING_KEYS.heroPosition);
+  const visibleBanners = resolveBanners({
+    banners: bannersRaw,
+    heroImage,
+    heroFit,
+    heroPosition,
+  }).filter((b) => b.visible);
+  const banners = visibleBanners.length > 0 ? visibleBanners : [DEFAULT_BANNER];
   const featured = categories.find((c) => c.slug === "fresh-cuts") ?? categories[0];
   return (
     <div>
@@ -73,20 +110,8 @@ function Home() {
             </div>
           </div>
 
-          <div className="relative">
-            <div className="aspect-[5/4] rounded-3xl overflow-hidden shadow-[var(--shadow-pop)] ring-1 ring-border bg-secondary/40">
-              <img
-                src={heroImg}
-                alt="Freshly cut vegetables, leafy greens and a green health juice on a marble surface"
-                width={1600}
-                height={1200}
-                fetchPriority="high"
-                decoding="async"
-                className="h-full w-full"
-                style={{ objectFit: heroFit, objectPosition: heroPosition }}
-              />
-            </div>
-            <div className="absolute bottom-3 left-3 sm:-bottom-5 sm:-left-6 rounded-2xl bg-card border border-border shadow-[var(--shadow-soft)] p-3 sm:p-4 flex items-center gap-3">
+          <HeroSlider banners={banners}>
+            <div className="rounded-2xl bg-card border border-border shadow-[var(--shadow-soft)] p-3 flex items-center gap-3">
               <span className="h-10 w-10 rounded-full bg-primary/15 grid place-items-center text-primary">
                 <Truck className="h-5 w-5" />
               </span>
@@ -95,7 +120,7 @@ function Home() {
                 <p className="text-sm font-semibold">on orders above Rs 200/-</p>
               </div>
             </div>
-          </div>
+          </HeroSlider>
         </div>
       </section>
 
@@ -126,18 +151,18 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 mt-16">
         <h2 className="text-2xl sm:text-3xl font-bold">Shop by category</h2>
         <p className="text-muted-foreground text-sm mt-1">Everything fresh, organised the way you cook.</p>
-        <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
           {categories.map((c, i) => {
             const colors = ["bg-primary/10 text-primary", "bg-accent/20 text-accent-foreground", "bg-tomato/15 text-tomato", "bg-secondary text-secondary-foreground"];
             const emojis = ["🥘", "🥕", "🥤", "🌶️"];
             return (
-              <Link key={c.id} to="/shop" hash={c.slug} className="group rounded-2xl border border-border bg-card p-5 hover:shadow-[var(--shadow-pop)] transition-all hover:-translate-y-0.5">
-                <div className={`h-14 w-14 rounded-2xl grid place-items-center text-3xl ${colors[i % 4]}`}>{emojis[i % 4]}</div>
-                <h3 className="mt-4 font-bold">{c.title}</h3>
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{c.description}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                  Browse <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-                </span>
+              <Link key={c.id} to="/shop" hash={c.slug} className="group flex items-center gap-2.5 rounded-xl border border-border bg-card p-2.5 sm:p-3 hover:shadow-[var(--shadow-soft)] hover:border-primary/40 transition-all">
+                <span aria-hidden className={`h-10 w-10 shrink-0 rounded-lg grid place-items-center text-xl ${colors[i % 4]}`}>{emojis[i % 4]}</span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold leading-tight">{c.title}</h3>
+                  {c.description && <p className="hidden md:line-clamp-2 text-xs leading-snug text-muted-foreground mt-0.5">{c.description}</p>}
+                </div>
+                <ArrowRight aria-hidden className="hidden sm:block h-4 w-4 shrink-0 text-primary group-hover:translate-x-0.5 transition-transform" />
               </Link>
             );
           })}

@@ -20,6 +20,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as ProductIdRouteImport } from './routes/product.$id'
 import { Route as BlogHealthyGroceryDeliveryGuideRouteImport } from './routes/blog.healthy-grocery-delivery-guide'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
@@ -85,6 +86,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const ProductIdRoute = ProductIdRouteImport.update({
+  id: '/product/$id',
+  path: '/product/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BlogHealthyGroceryDeliveryGuideRoute =
   BlogHealthyGroceryDeliveryGuideRouteImport.update({
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/healthy-grocery-delivery-guide': typeof BlogHealthyGroceryDeliveryGuideRoute
+  '/product/$id': typeof ProductIdRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/healthy-grocery-delivery-guide': typeof BlogHealthyGroceryDeliveryGuideRoute
+  '/product/$id': typeof ProductIdRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/healthy-grocery-delivery-guide': typeof BlogHealthyGroceryDeliveryGuideRoute
+  '/product/$id': typeof ProductIdRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/auth/callback'
     | '/blog/healthy-grocery-delivery-guide'
+    | '/product/$id'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/auth/callback'
     | '/blog/healthy-grocery-delivery-guide'
+    | '/product/$id'
     | '/admin'
   id:
     | '__root__'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/auth/callback'
     | '/blog/healthy-grocery-delivery-guide'
+    | '/product/$id'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -291,6 +303,7 @@ export interface RootRouteChildren {
   SubscriptionsRoute: typeof SubscriptionsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BlogHealthyGroceryDeliveryGuideRoute: typeof BlogHealthyGroceryDeliveryGuideRoute
+  ProductIdRoute: typeof ProductIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/product/$id': {
+      id: '/product/$id'
+      path: '/product/$id'
+      fullPath: '/product/$id'
+      preLoaderRoute: typeof ProductIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/blog/healthy-grocery-delivery-guide': {
       id: '/blog/healthy-grocery-delivery-guide'
@@ -484,6 +504,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubscriptionsRoute: SubscriptionsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BlogHealthyGroceryDeliveryGuideRoute: BlogHealthyGroceryDeliveryGuideRoute,
+  ProductIdRoute: ProductIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

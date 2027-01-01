@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { ActivePromotion, Category, Product, ProductPromo } from "./products";
 
@@ -90,8 +90,28 @@ export async function fetchCatalog(): Promise<Category[]> {
   }));
 }
 
+export const catalogQueryOptions = queryOptions({
+  queryKey: ["catalog"],
+  queryFn: fetchCatalog,
+  staleTime: 60_000,
+});
+
 export function useCatalog() {
-  return useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, staleTime: 60_000 });
+  return useQuery(catalogQueryOptions);
+}
+
+export type CategoryLink = { slug: string; title: string };
+
+export async function fetchCategoryLinks(): Promise<CategoryLink[]> {
+  const { data, error } = await supabase.from("categories").select("slug, title").order("sort_order");
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Lightweight list for the footer, so pages other than / and /shop don't
+// pull the whole catalog just to render a few links.
+export function useCategoryLinks() {
+  return useQuery({ queryKey: ["category-links"], queryFn: fetchCategoryLinks, staleTime: 5 * 60_000 });
 }
 
 export async function fetchActivePromotions(): Promise<ActivePromotion[]> {
@@ -107,8 +127,14 @@ export async function fetchActivePromotions(): Promise<ActivePromotion[]> {
   return (data ?? []) as ActivePromotion[];
 }
 
+export const activePromotionsQueryOptions = queryOptions({
+  queryKey: ["promotions", "active"],
+  queryFn: fetchActivePromotions,
+  staleTime: 60_000,
+});
+
 export function useActivePromotions() {
-  return useQuery({ queryKey: ["promotions", "active"], queryFn: fetchActivePromotions, staleTime: 60_000 });
+  return useQuery(activePromotionsQueryOptions);
 }
 
 export async function fetchTiers(): Promise<Tier[]> {

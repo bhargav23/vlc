@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useCart, computeTotals, FREE_DELIVERY_THRESHOLD } from "@/lib/cart";
 import { useServerFn } from "@tanstack/react-start";
 import { placeOrder } from "@/lib/orders.functions";
+import { orderRef } from "@/lib/order-ref";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
 import { logWhatsAppOrderIntent } from "@/lib/audit.functions";
 
@@ -133,7 +134,7 @@ function CheckoutPage() {
 
       const slotLabel = slots.find((s) => s.id === parsed.data.slot)!;
       setPlaced({
-        id: `VK-${result.id.slice(0, 8).toUpperCase()}`,
+        id: orderRef(result.id),
         slot: `${format(new Date(parsed.data.deliveryDate), "EEE, MMM d")} · ${slotLabel.label} (${slotLabel.time})`,
         total: result.total,
       });
@@ -159,7 +160,7 @@ function CheckoutPage() {
         </p>
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 text-left">
           <Row label="Order ID" value={placed.id} />
-          <Row label="Total paid" value={`Rs ${placed.total}`} />
+          <Row label="To pay on delivery" value={`Rs ${placed.total}`} />
           <Row label="Delivering to" value={`${form.address}, ${form.city} - ${form.pincode}`} />
         </div>
         <div className="mt-6 flex justify-center gap-2">
@@ -211,7 +212,11 @@ function CheckoutPage() {
                     maxLength={10}
                     onChange={(e) => update("phone", e.target.value.replace(/\D/g, ""))}
                     placeholder="9876543210"
+                    aria-describedby="checkout-phone-note"
                   />
+                  <p id="checkout-phone-note" className="mt-1 text-xs text-muted-foreground">
+                    We may send order updates to this number on WhatsApp.
+                  </p>
                 </Field>
                 <Field label="Address" htmlFor="checkout-address" error={errors.address} className="sm:col-span-2">
                   <Textarea
@@ -326,7 +331,7 @@ function CheckoutPage() {
                       <span aria-hidden>{i.product.emoji}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold truncate">{i.product.name}</p>
+                      <p className="text-sm font-semibold pb-1 -mb-1 truncate">{i.product.name}</p>
                       <p className="text-xs text-muted-foreground">Rs {i.product.price} · {i.product.unit}</p>
                     </div>
                     <div className="flex items-center gap-1">

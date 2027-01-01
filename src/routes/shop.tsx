@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import { useCatalog } from "@/lib/catalog";
+import { z } from "zod";
+import { activePromotionsQueryOptions, catalogQueryOptions, useCatalog } from "@/lib/catalog";
 import type { Product } from "@/lib/products";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,16 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { FestivalSpecials } from "@/components/site/FestivalSpecials";
 
+// Filters live in the address, so going back from an item page restores them.
+const shopSearch = z.object({
+  q: z.string().optional().catch(undefined),
+  type: z.string().optional().catch(undefined),
+  min: z.number().optional().catch(undefined),
+  max: z.number().optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/shop")({
+  validateSearch: shopSearch,
   head: () => ({
     meta: [
       { title: "Buy Fresh Cut Vegetables Online | Velocity Kitchen" },
@@ -35,13 +45,22 @@ export const Route = createFileRoute("/shop")({
       },
     ],
   }),
+  // Prefetch on the server so the product list is in the HTML (not "Loading menu…").
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([
+      queryClient.prefetchQuery(catalogQueryOptions),
+      queryClient.prefetchQuery(activePromotionsQueryOptions),
+    ]);
+  },
   component: Shop,
 });
 
 function Shop() {
   const { data: categories = [], isLoading } = useCatalog();
-  const [query, setQuery] = useState("");
-  const [typeId, setTypeId] = useState("all");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [query, setQuery] = useState(search.q ?? "");
+  const [typeId, setTypeId] = useState(search.type ?? "all");
 
   const itemTypes = useMemo(
     () =>
@@ -54,12 +73,12 @@ function Shop() {
     [categories],
   );
 
-  type Row = { product: Product; catSlug: string; catTitle: string; groupName: string };
+  type Row = { product: Product; catSlug: string; catTitle: string; catNote: string; groupName: string };
   const allRows: Row[] = useMemo(
     () =>
       categories.flatMap((c) =>
         c.groups.flatMap((g) =>
-          g.products.map<Row>((p) => ({ product: p, catSlug: c.slug, catTitle: c.title, groupName: g.name })),
+          g.products.map<Row>((p) => ({ product: p, catSlug: c.slug, catTitle: c.title, catNote: c.description, groupName: g.name })),
         ),
       ),
     [categories],
@@ -73,14 +92,36 @@ function Shop() {
     };
   }, [allRows]);
 
-  const [price, setPrice] = useState<[number, number] | null>(null);
+  // null means "any price", so the range follows the catalog until it is changed.
+  const [price, setPrice] = useState<[number, number] | null>(
+    search.min !== undefined && search.max !== undefined ? [search.min, search.max] : null,
+  );
+  const effective = useMemo<[number, number]>(
+    () => price ?? [PRICE_MIN, PRICE_MAX],
+    [price, PRICE_MIN, PRICE_MAX],
+  );
 
   useEffect(() => {
-    if (allRows.length === 0) return;
-    setPrice((current) => current ?? [PRICE_MIN, PRICE_MAX]);
-  }, [allRows.length, PRICE_MIN, PRICE_MAX]);
-
-  const effective: [number, number] = price ?? [PRICE_MIN, PRICE_MAX];
+    const next = {
+      q: query.trim() || undefined,
+      type: typeId === "all" ? undefined : typeId,
+      min: price?.[0],
+      max: price?.[1],
+    };
+    if (
+      next.q === search.q &&
+      next.type === search.type &&
+      next.min === search.min &&
+      next.max === search.max
+    )
+      return;
+    const timer = window.setTimeout(() => {
+      void navigate({ search: next, replace: true, resetScroll: false });
+    }, 300);
+    return () => window.clearTimeout(timer);
+    // `search` is only compared: reacting to it would undo a navigation to /shop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, typeId, price, navigate]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -102,9 +143,9 @@ function Shop() {
   }, [allRows, query, typeId, effective]);
 
   const grouped = useMemo(() => {
-    const map = new Map<string, { title: string; groups: Map<string, Product[]> }>();
+    const map = new Map<string, { title: string; note: string; groups: Map<string, Product[]> }>();
     for (const r of filtered) {
-      if (!map.has(r.catSlug)) map.set(r.catSlug, { title: r.catTitle, groups: new Map() });
+      if (!map.has(r.catSlug)) map.set(r.catSlug, { title: r.catTitle, note: r.catNote, groups: new Map() });
       const cat = map.get(r.catSlug)!;
       if (!cat.groups.has(r.groupName)) cat.groups.set(r.groupName, []);
       cat.groups.get(r.groupName)!.push(r.product);
@@ -113,7 +154,7 @@ function Shop() {
   }, [filtered]);
 
   const reset = () => {
-    setQuery(""); setTypeId("all"); setPrice([PRICE_MIN, PRICE_MAX]);
+    setQuery(""); setTypeId("all"); setPrice(null);
   };
 
   return (
@@ -167,9 +208,10 @@ function Shop() {
         ) : (
           <div className="space-y-12">
             {Array.from(grouped.entries()).map(([slug, cat]) => (
-              <section key={slug} id={slug}>
-                <h2 className="text-2xl font-bold mb-4">{cat.title}</h2>
-                <div className="space-y-6">
+              <section key={slug} id={slug} className="scroll-mt-72 sm:scroll-mt-64">
+                <h2 className="text-2xl font-bold">{cat.title}</h2>
+                {cat.note && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{cat.note}</p>}
+                <div className="mt-4 space-y-6">
                   {Array.from(cat.groups.entries()).map(([gName, products]) => (
                     <div key={gName}>
                       <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-3">{gName}</h3>

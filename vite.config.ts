@@ -12,7 +12,8 @@ import netlify from "@netlify/vite-plugin-tanstack-start";
 
 export default defineConfig({
   // Required when deploying outside Cloudflare/Lovable Cloud.
-  cloudflare: false,
+  // (`cloudflare: false` was renamed to `nitro: false` in the Lovable config v2.)
+  nitro: false,
 
   // Redirect TanStack Start's bundled server entry to src/server.ts
   // so the existing SSR error wrapper is used in production.
